@@ -1,0 +1,35 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "url", "label": "Long URL", "x": 110, "y": 90, "description": "The input to be hashed." },
+      { "id": "hash", "label": "MD5 Hash", "x": 340, "y": 90, "description": "Hashes the long URL to a fixed-length digest." },
+      { "id": "code", "label": "short_code", "x": 570, "y": 90, "description": "First 6-7 base62 characters of the digest; retried on collision." }
+    ],
+    "edges": [
+      { "from": "url", "to": "hash" },
+      { "from": "hash", "to": "code" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "generator", "label": "Background Generator", "x": 110, "y": 55, "description": "Continuously generates random, unique base62 keys ahead of time." },
+      { "id": "pool", "label": "Key Pool", "x": 340, "y": 110, "description": "Two buffers: one handed out now, one refilling in the background." },
+      { "id": "server", "label": "API Server", "x": 570, "y": 110, "description": "Atomically claims a block of keys from the active buffer." }
+    ],
+    "edges": [
+      { "from": "generator", "to": "pool" },
+      { "from": "pool", "to": "server" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "node1", "label": "API Node", "x": 110, "y": 55, "description": "Requests a numeric range when its local supply of IDs runs low." },
+      { "id": "coordinator", "label": "Coordinator", "x": 340, "y": 110, "description": "Zookeeper (or Redis INCRBY) hands out numeric ID ranges on request." },
+      { "id": "range", "label": "Owned Range", "x": 570, "y": 55, "description": "e.g. [4000001, 4001000] — encoded to base62 locally, no further coordination." }
+    ],
+    "edges": [
+      { "from": "node1", "to": "coordinator" },
+      { "from": "coordinator", "to": "range" }
+    ]
+  }
+}

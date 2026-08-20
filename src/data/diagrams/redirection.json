@@ -1,0 +1,39 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 90, "description": "Requests a short code." },
+      { "id": "handler", "label": "Redirect Handler", "x": 340, "y": 90, "description": "Looks up the code directly in the primary database." },
+      { "id": "db", "label": "Database", "x": 570, "y": 90, "description": "Primary store; one lookup on every single redirect." }
+    ],
+    "edges": [
+      { "from": "client", "to": "handler" },
+      { "from": "handler", "to": "db" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 110, "description": "Requests a short code." },
+      { "id": "handler", "label": "Redirect Handler", "x": 340, "y": 110, "description": "Checks Redis first; falls back to the database only on a miss." },
+      { "id": "cache", "label": "Redis Cache", "x": 570, "y": 55, "description": "Cache-aside layer; serves the overwhelming majority of redirects." },
+      { "id": "db", "label": "Database", "x": 570, "y": 165, "description": "Only hit on a cache miss; repopulates the cache afterward." }
+    ],
+    "edges": [
+      { "from": "client", "to": "handler" },
+      { "from": "handler", "to": "cache" },
+      { "from": "handler", "to": "db" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "client", "label": "Client (anywhere)", "x": 110, "y": 110, "description": "Requests a short code from anywhere in the world." },
+      { "id": "edge", "label": "Edge Node", "x": 330, "y": 110, "description": "Nearest CDN/edge cache; serves a hit with no origin round-trip." },
+      { "id": "ring", "label": "Origin Cache Ring", "x": 550, "y": 55, "description": "Consistent-hashed cache tier; a miss here still usually avoids the database." },
+      { "id": "db", "label": "Database", "x": 550, "y": 165, "description": "Last resort; also repopulates the ring and edge on a miss." }
+    ],
+    "edges": [
+      { "from": "client", "to": "edge" },
+      { "from": "edge", "to": "ring" },
+      { "from": "ring", "to": "db" }
+    ]
+  }
+}

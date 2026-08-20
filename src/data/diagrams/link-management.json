@@ -1,0 +1,41 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 90, "description": "Clicks a short link." },
+      { "id": "handler", "label": "Redirect Handler", "x": 340, "y": 90, "description": "Increments the click counter synchronously, in the same request." },
+      { "id": "db", "label": "Database", "x": 570, "y": 90, "description": "click_count column updated on every single request." }
+    ],
+    "edges": [
+      { "from": "client", "to": "handler" },
+      { "from": "handler", "to": "db" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 110, "description": "Clicks a short link." },
+      { "id": "handler", "label": "Redirect Handler", "x": 340, "y": 110, "description": "Emits a click event to the queue, then redirects immediately without waiting." },
+      { "id": "queue", "label": "Queue", "x": 570, "y": 55, "description": "Durable, ordered stream of click events, decoupled from the redirect response." },
+      { "id": "worker", "label": "Counter Worker", "x": 570, "y": 165, "description": "Consumes events asynchronously and updates a Redis counter." }
+    ],
+    "edges": [
+      { "from": "client", "to": "handler" },
+      { "from": "handler", "to": "queue" },
+      { "from": "queue", "to": "worker" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "handler", "label": "Redirect Handler", "x": 110, "y": 110, "description": "Emits a click event and redirects immediately." },
+      { "id": "queue", "label": "Queue", "x": 330, "y": 110, "description": "Buffers click events between the redirect handler and the counting workers." },
+      { "id": "batcher", "label": "Batching Worker", "x": 550, "y": 110, "description": "Aggregates increments in memory, flushing every few seconds instead of per event." },
+      { "id": "counters", "label": "Durable Counters", "x": 770, "y": 55, "description": "click_count, flushed in batches rather than on every single click." },
+      { "id": "hll", "label": "HLL Sketch", "x": 770, "y": 165, "description": "HyperLogLog per code — estimates unique visitors in fixed memory, ~2% error." }
+    ],
+    "edges": [
+      { "from": "handler", "to": "queue" },
+      { "from": "queue", "to": "batcher" },
+      { "from": "batcher", "to": "counters" },
+      { "from": "batcher", "to": "hll" }
+    ]
+  }
+}

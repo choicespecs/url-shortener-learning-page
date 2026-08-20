@@ -1,0 +1,37 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "request", "label": "Request", "x": 110, "y": 90, "description": "Host: go.acme.com, path /promo" },
+      { "id": "domainlookup", "label": "Domain Lookup", "x": 340, "y": 90, "description": "Resolves the Host header to a registered custom domain." },
+      { "id": "codelookup", "label": "Code Lookup", "x": 570, "y": 90, "description": "Looks up the code scoped to that domain's namespace." }
+    ],
+    "edges": [
+      { "from": "request", "to": "domainlookup" },
+      { "from": "domainlookup", "to": "codelookup" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "customer", "label": "Customer CNAME", "x": 110, "y": 55, "description": "Customer points go.acme.com at custom.shrt.design." },
+      { "id": "worker", "label": "Verification Worker", "x": 340, "y": 110, "description": "Polls DNS, then requests a certificate via ACME once it resolves." },
+      { "id": "edge", "label": "Edge (SNI)", "x": 570, "y": 110, "description": "Terminates TLS, selecting the right certificate per incoming domain." }
+    ],
+    "edges": [
+      { "from": "customer", "to": "worker" },
+      { "from": "worker", "to": "edge" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "request", "label": "Request", "x": 110, "y": 110, "description": "Arrives on a custom domain." },
+      { "id": "edgecache1", "label": "Edge Cache: domain→tenant", "x": 340, "y": 55, "description": "Cached lookup avoids a database round-trip on every request." },
+      { "id": "edgecache2", "label": "Edge Cache: (tenant,code)→URL", "x": 340, "y": 165, "description": "Second-level cache, scoped per tenant." },
+      { "id": "isolation", "label": "Per-Tenant Limits & Analytics", "x": 570, "y": 110, "description": "Rate limits and click analytics scoped independently so tenants can't affect each other." }
+    ],
+    "edges": [
+      { "from": "request", "to": "edgecache1" },
+      { "from": "edgecache1", "to": "edgecache2" },
+      { "from": "edgecache2", "to": "isolation" }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 90, "description": "Submits a long URL to shorten." },
+      { "id": "api", "label": "API", "x": 340, "y": 90, "description": "Receives the write request." },
+      { "id": "db", "label": "Database", "x": 570, "y": 90, "description": "Single relational database; auto-increment column feeds the base62 encoder." }
+    ],
+    "edges": [
+      { "from": "client", "to": "api" },
+      { "from": "api", "to": "db" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 110, "description": "Submits a long URL to shorten." },
+      { "id": "api", "label": "API", "x": 340, "y": 110, "description": "Receives the write and requests a key from the Key-Gen Service." },
+      { "id": "keygen", "label": "Key-Gen Service", "x": 570, "y": 55, "description": "Hands out a pre-generated, non-sequential unused key from its pool." },
+      { "id": "storage", "label": "Storage", "x": 570, "y": 165, "description": "Persists the {key → long_url} mapping once a key is claimed." }
+    ],
+    "edges": [
+      { "from": "client", "to": "api" },
+      { "from": "api", "to": "keygen" },
+      { "from": "api", "to": "storage" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "api", "label": "API", "x": 110, "y": 110, "description": "Checks out an ID range and mints a code locally." },
+      { "id": "allocator", "label": "Range Allocator", "x": 330, "y": 55, "description": "Hands out numeric ID ranges (e.g. 1,000 at a time) with minimal coordination." },
+      { "id": "queue", "label": "Write Queue", "x": 330, "y": 165, "description": "Durably records the write-intent; the API responds before this is fully persisted." },
+      { "id": "worker", "label": "Persistence Worker", "x": 550, "y": 165, "description": "Consumes the queue and performs the actual durable write, off the client's critical path." }
+    ],
+    "edges": [
+      { "from": "api", "to": "allocator" },
+      { "from": "api", "to": "queue" },
+      { "from": "queue", "to": "worker" }
+    ]
+  }
+}

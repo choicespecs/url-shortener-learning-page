@@ -1,0 +1,37 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "handler", "label": "Redirect Handler", "x": 110, "y": 90, "description": "Checks the cache before falling back to the database." },
+      { "id": "cache", "label": "Redis Cache", "x": 340, "y": 90, "description": "Unbounded — every code ever looked up stays cached forever." },
+      { "id": "db", "label": "Database", "x": 570, "y": 90, "description": "Hit only the very first time any given code is requested." }
+    ],
+    "edges": [
+      { "from": "handler", "to": "cache" },
+      { "from": "cache", "to": "db" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "handler", "label": "Redirect Handler", "x": 110, "y": 110, "description": "Checks the cache before falling back to the database." },
+      { "id": "cache", "label": "Redis (LRU + TTL)", "x": 340, "y": 110, "description": "Capped size; evicts the Least Recently Used entry once full." },
+      { "id": "db", "label": "Database", "x": 570, "y": 110, "description": "Repopulates the cache with a fresh TTL on every miss." }
+    ],
+    "edges": [
+      { "from": "handler", "to": "cache" },
+      { "from": "cache", "to": "db" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "writer", "label": "URL-Shortening Write", "x": 110, "y": 55, "description": "Writes the new mapping into the cache at creation time (write-through)." },
+      { "id": "cache", "label": "Redis Cache", "x": 340, "y": 110, "description": "Cache-warm from the moment a link is created, not just after its first click." },
+      { "id": "detector", "label": "Hot-Key Detector", "x": 110, "y": 165, "description": "Watches for disproportionately hot keys, like a viral link." },
+      { "id": "replicas", "label": "Replica Nodes", "x": 570, "y": 110, "description": "A hot key is copied across N nodes so no single node is overwhelmed." }
+    ],
+    "edges": [
+      { "from": "writer", "to": "cache" },
+      { "from": "detector", "to": "cache" },
+      { "from": "cache", "to": "replicas" }
+    ]
+  }
+}

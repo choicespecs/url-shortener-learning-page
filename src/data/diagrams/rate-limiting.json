@@ -1,0 +1,37 @@
+{
+  "basic": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 90, "description": "Sends a request to create a link." },
+      { "id": "api", "label": "API", "x": 340, "y": 90, "description": "Increments an in-memory per-IP counter on every request." },
+      { "id": "counter", "label": "Fixed-Window Counter", "x": 570, "y": 90, "description": "Resets on a fixed schedule (e.g. once per minute)." }
+    ],
+    "edges": [
+      { "from": "client", "to": "api" },
+      { "from": "api", "to": "counter" }
+    ]
+  },
+  "scaled": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 110, "description": "Sends a request to create a link, with an API key." },
+      { "id": "limiter", "label": "Rate Limiter", "x": 340, "y": 110, "description": "Checks a token bucket keyed by API key, not raw IP." },
+      { "id": "redis", "label": "Redis", "x": 570, "y": 110, "description": "Shared bucket state (tokens, last refill) across every API server." }
+    ],
+    "edges": [
+      { "from": "client", "to": "limiter" },
+      { "from": "limiter", "to": "redis" }
+    ]
+  },
+  "advanced": {
+    "nodes": [
+      { "id": "client", "label": "Client", "x": 110, "y": 110, "description": "Sends a request to create a link." },
+      { "id": "limiter", "label": "Tiered Limiter", "x": 340, "y": 55, "description": "Per-second bucket AND per-day quota AND an endpoint-specific limit for link creation." },
+      { "id": "detector", "label": "Anomaly Detector", "x": 340, "y": 165, "description": "Sliding-window pattern detection — flags abuse that stays under the numeric limit." },
+      { "id": "api", "label": "API", "x": 570, "y": 110, "description": "Only reached once all checks pass." }
+    ],
+    "edges": [
+      { "from": "client", "to": "limiter" },
+      { "from": "limiter", "to": "detector" },
+      { "from": "limiter", "to": "api" }
+    ]
+  }
+}
