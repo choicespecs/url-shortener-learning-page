@@ -1,0 +1,300 @@
+---
+import AppShell from "../layouts/AppShell.astro";
+import { withBase } from "../lib/url";
+
+const groups = [
+  {
+    category: "Scoping the Problem",
+    items: [
+      {
+        q: "How do you scope this in the first five minutes?",
+        a: `Name the three core endpoints before drawing anything — POST
+        /api/shorten, GET /{code}, GET /api/links/{code} — and say why each
+        earns its place: the write, the hard read problem, and the product
+        layer that makes a redirect manageable. Then name what you're
+        deferring — key generation, caching, rate limiting, custom domains
+        — in one breath, and 2–3 things explicitly out of scope, like QR
+        codes or team billing. That's what signals deliberate scoping
+        instead of stalling.`,
+      },
+      {
+        q: "How do you estimate scale — QPS and storage?",
+        a: `Walk the arithmetic out loud. "Say 10M new short links created
+        per day — about 115 writes/sec average. But redirects are the real
+        number: if each link gets clicked 20 times on average over its
+        life, that's 200M redirects/day, ~2,300 QPS average and several
+        times that at peak, concentrated on whichever links are currently
+        popular." The number that matters is the ratio — redirects
+        dwarfing creations by 100:1 or more — because that's what justifies
+        caching before anything else.`,
+      },
+    ],
+  },
+  {
+    category: "Design Deep-Dives",
+    items: [
+      {
+        q: "How do you avoid collisions when generating short codes?",
+        a: `Hashing the long URL and truncating to 6–7 characters is the
+        naive first answer, and it's worth starting there — then name why
+        it breaks: truncating a hash produces collisions often enough that
+        you need a retry loop on every write. The next step is generating
+        random, unique codes ahead of time and pulling from a pool, which
+        moves uniqueness-checking off the hot write path entirely. Landing
+        on "pre-generate instead of generate-on-request" is the sentence
+        that gets you most of the way there.`,
+        link: { href: "/subsystems/key-generation", label: "Key Generation Service" },
+      },
+      {
+        q: "Why 302 instead of 301 for the redirect?",
+        a: `A 301 (permanent) lets the browser cache the redirect and
+        never ask your server again — faster for the user, but it means
+        you stop seeing that click, which kills analytics. A 302
+        (temporary) forces the browser back to your server every time.
+        Since click analytics is a real part of the product here, 302 is
+        the deliberate choice — bringing this up unprompted is a small
+        detail that signals real product thinking, not generic system
+        design.`,
+        link: { href: "/subsystems/redirection", label: "Redirection (Read Path)" },
+      },
+      {
+        q: "SQL or NoSQL for the URL mapping table?",
+        a: `Start from the access pattern: it's almost entirely single-key
+        lookups by short_code, which a wide-column store (Cassandra /
+        DynamoDB) partitioned directly by short_code serves extremely well
+        — every redirect resolves from one partition, no secondary index.
+        A single relational table is perfectly fine at low scale, though,
+        so the honest answer is "start relational, move to a store
+        partitioned by the lookup key once write/read volume forces
+        sharding" rather than asserting one is categorically better.`,
+        link: { href: "/subsystems/url-shortening", label: "URL Shortening & Encoding" },
+      },
+      {
+        q: "How do you handle a link that suddenly goes viral?",
+        a: `This is a hot-key problem — one code getting a
+        disproportionate share of traffic can overwhelm a single cache
+        node even though the cache overall is healthy. The fix is
+        detecting keys that are getting hit far more than average and
+        replicating that one key across multiple cache nodes, spreading
+        its load instead of hammering one. Naming this as distinct from
+        "just add more cache" is the detail that shows depth.`,
+        link: { href: "/subsystems/caching", label: "Caching Layer" },
+      },
+    ],
+  },
+  {
+    category: "Failure & Consistency",
+    items: [
+      {
+        q: "What happens if the Key Generation Service goes down?",
+        a: `Say it plainly: it becomes a hard dependency, and new link
+        creation stalls until it recovers, since the write path can't get
+        a guaranteed-unique code without it. That's a real cost of the
+        pre-generated-pool design worth naming rather than hiding — the
+        honest mitigation is running it as a small, highly-available
+        service with a healthy buffer of pre-generated keys, so a brief
+        outage doesn't immediately translate into an outage for link
+        creation.`,
+        link: { href: "/subsystems/key-generation", label: "Key Generation Service" },
+      },
+      {
+        q: "How do you keep the cache from serving a deleted or edited link?",
+        a: `Two honest answers, and naming both shows range: explicit
+        invalidation (delete the cache key the moment the link is deleted
+        or updated) closes the gap fastest but can be missed; a TTL on
+        every cached entry means even a missed invalidation self-heals
+        within one TTL window. Using both together — invalidate
+        proactively, TTL as a safety net — is the answer that acknowledges
+        invalidation can fail.`,
+        link: { href: "/subsystems/caching", label: "Caching Layer" },
+      },
+      {
+        q: "How would you support link expiration (TTL)?",
+        a: `Add an optional expires_at column to the link record, checked
+        at redirect time before returning the 302 — an expired link
+        returns 410 Gone or a "this link has expired" page instead. The
+        more interesting follow-up is cleanup: rather than scanning the
+        whole table for expired rows, a background job can sweep on a
+        schedule, or you let it expire lazily (checked only when someone
+        actually clicks it) and skip proactive cleanup entirely for
+        anything rarely accessed.`,
+      },
+    ],
+  },
+  {
+    category: "Operating the System",
+    items: [
+      {
+        q: "How do you prevent someone from generating millions of spam or phishing links?",
+        a: `The key move is treating link creation and redirection as
+        different risk profiles — creation gets a strict per-account token
+        bucket since legitimate usage is naturally low-volume, while
+        redirects can't be limited the same way since one popular link can
+        legitimately produce huge volume. On top of the bucket, a
+        sliding-window pattern detector ("500 links created in 10 seconds,
+        all pointing at similar domains") catches abuse that stays
+        technically under the numeric limit.`,
+        link: { href: "/subsystems/rate-limiting", label: "Rate Limiting & Abuse Prevention" },
+      },
+      {
+        q: "What would you monitor, and what would page someone?",
+        a: `Split it the same way as the design: redirect-path latency and
+        cache hit rate (since that's the user-facing hot path),
+        key-generation pool depletion rate (a leading indicator before
+        link creation actually stalls), and click-event queue lag (a
+        growing lag means analytics are falling behind, even if redirects
+        themselves are fine). Naming queue lag specifically — not just
+        "queue is up or down" — is what shows you understand the async
+        design you just described.`,
+      },
+      {
+        q: "If you had another week, what would you build next?",
+        a: `Point at the design's current weakest assumption rather than a
+        random feature. A strong answer names something already flagged
+        in this guide: hot-key cache replication for a viral link,
+        edge/CDN-level redirects for global latency, or real per-tenant
+        isolation for custom domains rather than shared rate limits. It
+        shows you know where your own design is still thin.`,
+      },
+    ],
+  },
+];
+---
+
+<AppShell title="Interview Prep" description="Common URL shortener system design interview questions and how to answer them out loud.">
+  <header class="intro">
+    <p class="eyebrow">Interview Prep</p>
+    <h1>Questions That Actually Come Up</h1>
+    <p>
+      Not a quiz — a rehearsal script. Each answer is written the way you'd
+      actually say it out loud in a room, not as a textbook definition.
+      Click a question to expand it.
+    </p>
+  </header>
+
+  {
+    groups.map((group) => (
+      <section class="group">
+        <h2>{group.category}</h2>
+        <div class="items">
+          {group.items.map((item) => (
+            <details class="item">
+              <summary>{item.q}</summary>
+              <div class="answer">
+                <p>{item.a}</p>
+                {item.link && (
+                  <a href={withBase(item.link.href)} class="jump">
+                    {item.link.label} →
+                  </a>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+</AppShell>
+
+<style>
+  .intro {
+    margin-bottom: var(--space-7);
+    max-width: 680px;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent-orange);
+    margin-bottom: var(--space-2);
+  }
+
+  .intro h1 {
+    font-size: var(--text-2xl);
+    margin-bottom: var(--space-3);
+  }
+
+  .intro p:not(.eyebrow) {
+    color: var(--color-text-muted);
+  }
+
+  .group {
+    margin-bottom: var(--space-7);
+  }
+
+  .group h2 {
+    font-size: var(--text-sm);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-4);
+  }
+
+  .items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .item {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+
+  .item[open] {
+    border-color: var(--color-accent-orange);
+    box-shadow: 0 0 0 3px var(--glow-orange);
+  }
+
+  .item summary {
+    cursor: pointer;
+    list-style: none;
+    padding: var(--space-4);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .item summary::before {
+    content: "→";
+    color: var(--color-accent-orange);
+    flex-shrink: 0;
+    transition: transform 150ms ease;
+  }
+
+  .item[open] summary::before {
+    transform: rotate(90deg);
+  }
+
+  .answer {
+    padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + var(--space-4) + 4px);
+  }
+
+  .answer p {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    margin-bottom: var(--space-3);
+  }
+
+  .jump {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-accent-orange);
+    white-space: nowrap;
+  }
+
+  .jump:hover {
+    text-decoration: underline;
+  }
+</style>
