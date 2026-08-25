@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    { "id": "client", "label": "Client", "x": 90, "y": 210, "description": "Creates short links and follows them." },
+    { "id": "lb", "label": "Load Balancer", "x": 330, "y": 210, "description": "Routes each request to whichever stateless service handles it." },
+    { "id": "shorten", "label": "Shortening Service", "x": 570, "y": 60, "description": "Validates the long URL and coordinates allocating it a short code." },
+    { "id": "keygen", "label": "Key Generation Service", "x": 810, "y": 60, "description": "Allocates a unique short code with no collisions, independent of any single database's auto-increment." },
+    { "id": "mappingdb", "label": "Mapping DB", "x": 1050, "y": 60, "description": "Durable short-code → long-URL mapping, the source of truth for every redirect." },
+    { "id": "redirect", "label": "Redirection Service", "x": 570, "y": 260, "description": "The hot read path — looks up a short code and issues an HTTP redirect as fast as possible." },
+    { "id": "cache", "label": "Cache", "x": 810, "y": 260, "description": "Absorbs the vast majority of redirect lookups so the Mapping DB isn't hit on every click." },
+    { "id": "analyticsq", "label": "Analytics Queue", "x": 570, "y": 360, "description": "Click events are published here asynchronously, so recording a click never adds latency to the redirect." },
+    { "id": "clickstore", "label": "Click Store", "x": 810, "y": 360, "description": "Aggregated click data, built from the async analytics stream, read by the Link Management Service." }
+  ],
+  "edges": [
+    { "from": "client", "to": "lb" },
+    { "from": "lb", "to": "shorten" },
+    { "from": "shorten", "to": "keygen" },
+    { "from": "keygen", "to": "mappingdb" },
+    { "from": "lb", "to": "redirect" },
+    { "from": "redirect", "to": "cache" },
+    { "from": "cache", "to": "mappingdb" },
+    { "from": "redirect", "to": "analyticsq" },
+    { "from": "analyticsq", "to": "clickstore" }
+  ]
+}

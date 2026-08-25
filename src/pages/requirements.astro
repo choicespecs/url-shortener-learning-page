@@ -1,6 +1,8 @@
 ---
 import AppShell from "../layouts/AppShell.astro";
+import OverviewDiagram from "../components/OverviewDiagram";
 import { withBase } from "../lib/url";
+import overviewDiagram from "../data/diagrams/high-level-design.json";
 ---
 
 <AppShell title="Requirements" description="Functional requirements, non-functional requirements, and data flow for designing a URL shortener.">
@@ -77,12 +79,7 @@ import { withBase } from "../lib/url";
       satisfy them, wired directly to the endpoints above — not a generic
       "backend" box.
     </p>
-    <pre><code>Client ──▶ Load Balancer ──▶ Shortening Service ──▶ Key Generation Service ──▶ Mapping DB
-                                                                                    │
-Client ──▶ Load Balancer ──▶ Redirection Service ──▶ Cache ──▶ (miss) ─────────────┘
-                                       │
-                                       ▼
-                                Analytics Queue ──▶ Click Store</code></pre>
+    <OverviewDiagram client:visible config={overviewDiagram} accent="var(--color-accent-orange)" accentGlow="var(--glow-orange)" />
 
     <h3>1. Shortening a URL — <code>POST /api/shorten</code></h3>
     <p>
