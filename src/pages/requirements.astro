@@ -1,5 +1,6 @@
 ---
 import AppShell from "../layouts/AppShell.astro";
+import { withBase } from "../lib/url";
 ---
 
 <AppShell title="Requirements" description="Functional requirements, non-functional requirements, and data flow for designing a URL shortener.">
@@ -69,6 +70,46 @@ import AppShell from "../layouts/AppShell.astro";
       <li>A visitor requests the short link.</li>
       <li>The redirection service looks up the mapping (cache first) and issues an HTTP redirect, recording the click asynchronously.</li>
     </ol>
+
+    <h2>High-Level Design</h2>
+    <p>
+      With requirements set, sketch the minimal set of components that
+      satisfy them, wired directly to the endpoints above — not a generic
+      "backend" box.
+    </p>
+    <pre><code>Client ──▶ Load Balancer ──▶ Shortening Service ──▶ Key Generation Service ──▶ Mapping DB
+                                                                                    │
+Client ──▶ Load Balancer ──▶ Redirection Service ──▶ Cache ──▶ (miss) ─────────────┘
+                                       │
+                                       ▼
+                                Analytics Queue ──▶ Click Store</code></pre>
+
+    <h3>1. Shortening a URL — <code>POST /api/shorten</code></h3>
+    <p>
+      Client → Load Balancer → Shortening Service → Key Generation Service
+      allocates a unique short code, which is written to the Mapping DB;
+      the short link is returned to the client.{" "}
+      <a href={withBase("/subsystems/url-shortening")} class="jump">URL Shortening & Encoding →</a>{" "}
+      <a href={withBase("/subsystems/key-generation")} class="jump">Key Generation Service →</a>
+    </p>
+
+    <h3>2. Redirecting — <code>GET /{"{"}code{"}"}</code></h3>
+    <p>
+      Client → Load Balancer → Redirection Service checks the Cache
+      first; on a miss it falls back to the Mapping DB, issues an HTTP
+      redirect immediately, and asynchronously publishes a click event to
+      an Analytics Queue so the hot redirect path never blocks on a
+      write.{" "}
+      <a href={withBase("/subsystems/redirection")} class="jump">Redirection (Read Path) →</a>
+    </p>
+
+    <h3>3. Viewing Click Analytics — <code>GET /api/links/{"{"}code{"}"}</code></h3>
+    <p>
+      The Link Management Service reads aggregated click data — built from
+      the async analytics stream, not the hot redirect path — and returns
+      it to the link's owner.{" "}
+      <a href={withBase("/subsystems/link-management")} class="jump">Link Management & Click Tracking →</a>
+    </p>
   </div>
 </AppShell>
 
@@ -129,5 +170,15 @@ import AppShell from "../layouts/AppShell.astro";
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .prose .jump {
+    color: var(--color-accent-orange);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .prose .jump:hover {
+    text-decoration: underline;
   }
 </style>
