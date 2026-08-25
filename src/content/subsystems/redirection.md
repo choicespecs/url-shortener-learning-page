@@ -1,4 +1,5 @@
 ---
+navLabel: "Redirection"
 title: Redirection (Read Path)
 teaser: How does GET /{code} resolve fast at massive read volume, without falling over on a viral link?
 category: data-flow

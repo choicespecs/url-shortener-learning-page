@@ -1,4 +1,5 @@
 ---
+navLabel: "Key Generation"
 title: Key Generation Service
 teaser: How do you mint millions of unique, non-guessable short codes without any two servers ever colliding?
 category: scaling

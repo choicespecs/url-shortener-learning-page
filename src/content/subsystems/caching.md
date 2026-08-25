@@ -1,4 +1,5 @@
 ---
+navLabel: "Caching"
 title: Caching Layer
 teaser: A URL shortener is read-heavy by orders of magnitude — how does caching keep redirects fast without going stale?
 category: scaling

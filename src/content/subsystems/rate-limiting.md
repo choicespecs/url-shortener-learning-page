@@ -1,4 +1,5 @@
 ---
+navLabel: "Rate Limiting"
 title: Rate Limiting & Abuse Prevention
 teaser: How do you stop one client from generating millions of spam links or scraping every redirect, without punishing everyone else?
 category: auxiliary

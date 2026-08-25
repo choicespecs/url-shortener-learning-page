@@ -1,4 +1,5 @@
 ---
+navLabel: "Custom Domains"
 title: Custom Domains & Branded Links
 teaser: How does go.acme.com/promo redirect correctly when a thousand different customers each bring their own domain?
 category: auxiliary

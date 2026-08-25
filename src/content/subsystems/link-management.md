@@ -1,4 +1,5 @@
 ---
+navLabel: "Link Management"
 title: Link Management & Click Tracking
 teaser: How does someone see how their link is performing, without click-counting slowing down every redirect?
 category: data-flow

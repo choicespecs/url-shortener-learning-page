@@ -1,4 +1,5 @@
 ---
+navLabel: "URL Shortening"
 title: URL Shortening & Encoding
 teaser: How does a long URL become a short, unique code that's durably stored?
 category: data-flow
